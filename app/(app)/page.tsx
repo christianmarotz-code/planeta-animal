@@ -8,6 +8,8 @@ import { listarProductos } from '@/lib/data/productos'
 import { listarMovimientosStock } from '@/lib/data/movimientos'
 import { listarUsuarios, type UsuarioConEmail } from '@/lib/data/usuarios'
 import { listarVentas } from '@/lib/data/ventas'
+import { listarTotalesCierres } from '@/lib/data/cierresCaja'
+import type { CierreResumen } from '@/lib/reportes/mensual'
 import {
   calcularValorStock,
   calcularGastoPorSemana,
@@ -40,6 +42,7 @@ export default function DashboardPage() {
   const [movimientos, setMovimientos] = useState<MovimientoStock[]>([])
   const [usuarios, setUsuarios] = useState<UsuarioConEmail[]>([])
   const [ventas, setVentas] = useState<Venta[]>([])
+  const [cierres, setCierres] = useState<CierreResumen[]>([])
   const [perfil, setPerfil] = useState<Perfil | null>(null)
   const [perfilError, setPerfilError] = useState(false)
   const [loading, setLoading] = useState(true)
@@ -65,6 +68,7 @@ export default function DashboardPage() {
       })
       .finally(() => setLoading(false))
     listarVentas({ desde: inicioSemana(new Date()) }).then(setVentas)
+    listarTotalesCierres(inicioSemana(new Date())).then(setCierres)
   }, [])
 
   useEffect(() => {
@@ -113,7 +117,7 @@ export default function DashboardPage() {
   const maxSemana = Math.max(1, ...semanas.map((s) => s.total))
   const gastoSemanaActual = calcularGastoPorSemana(facturas, 1)[0]?.total ?? 0
   const gastoMesActual = calcularGastoPorMes(facturas, 1)[0]?.total ?? 0
-  const ingresoSemanal = calcularIngresoPorSemana(ventas, 1)[0]?.total ?? 0
+  const ingresoSemanal = calcularIngresoPorSemana([...ventas, ...cierres], 1)[0]?.total ?? 0
   const gastoSemanal = calcularGastoPorSemana(facturas, 1)[0]?.total ?? 0
   const netoSemanal = ingresoSemanal - gastoSemanal
 

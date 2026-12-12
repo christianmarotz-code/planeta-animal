@@ -7,6 +7,7 @@ import { listarFacturas, listarItemsFactura } from '@/lib/data/facturas'
 import { listarProveedores } from '@/lib/data/proveedores'
 import { listarProductos } from '@/lib/data/productos'
 import { listarVentas, listarItemsVenta } from '@/lib/data/ventas'
+import { listarTotalesCierres } from '@/lib/data/cierresCaja'
 import { listarServicios } from '@/lib/data/servicios'
 import { listarGastos } from '@/lib/data/gastos'
 import { listarComparador, type FilaComparador } from '@/lib/data/preciosProveedor'
@@ -81,8 +82,9 @@ export default function ReporteDelMesPage() {
       listarProductos(),
       listarProveedores(),
       listarServicios(),
-    ]).then(([facturas, itemsFactura, ventas, itemsVenta, gastos, productos, proveedores, servicios]) =>
-      setDatos({ facturas, itemsFactura, ventas, itemsVenta, gastos, productos, proveedores, servicios })
+      listarTotalesCierres(),
+    ]).then(([facturas, itemsFactura, ventas, itemsVenta, gastos, productos, proveedores, servicios, cierres]) =>
+      setDatos({ facturas, itemsFactura, ventas, itemsVenta, gastos, productos, proveedores, servicios, cierres })
     )
     listarComparador().then(setComparador)
   }, [esAdmin])
