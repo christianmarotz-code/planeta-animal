@@ -50,6 +50,15 @@ function IconVentas() {
     </svg>
   )
 }
+function IconCaja() {
+  return (
+    <svg viewBox="0 0 20 20" fill="none" className="h-[18px] w-[18px]" stroke="currentColor" strokeWidth="1.6">
+      <rect x="2.5" y="5" width="15" height="10.5" rx="1.5" />
+      <circle cx="10" cy="10.25" r="2" />
+      <path d="M5.5 8v4.5M14.5 8v4.5" strokeLinecap="round" />
+    </svg>
+  )
+}
 function IconComparador() {
   return (
     <svg viewBox="0 0 20 20" fill="none" className="h-[18px] w-[18px]" stroke="currentColor" strokeWidth="1.6">
@@ -111,6 +120,7 @@ const GRUPOS: GrupoMenu[] = [
     links: [
       { href: '/compras', label: 'Compras', Icono: IconCompras },
       { href: '/ventas', label: 'Ventas', Icono: IconVentas },
+      { href: '/caja', label: 'Caja', Icono: IconCaja },
       { href: '/comparador', label: 'Comparador', Icono: IconComparador },
     ],
   },
