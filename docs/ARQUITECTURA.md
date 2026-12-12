@@ -96,7 +96,7 @@ proveedor.
   `auth.uid() is null` al inicio. El permiso de ejecución se da **solo a `authenticated`**.
 - Ojo: en Supabase `revoke ... from public` **no alcanza**, `anon` tiene permiso propio. Hay
   que revocar de `anon` explícitamente (ver migraciones 0028 y 0030). Las pruebas de
-  `e2e/sin-sesion.spec.ts` verifican que las 14 funciones sigan bloqueadas.
+  `e2e/sin-sesion.spec.ts` verifican que las 15 funciones sigan bloqueadas.
 - La clave `service_role` y la de Anthropic solo se usan en el servidor (`lib/supabase/admin.ts`,
   rutas de `app/api/`). Nunca con prefijo `NEXT_PUBLIC_`.
 - Cada migración nueva que cree una función debe cerrar con

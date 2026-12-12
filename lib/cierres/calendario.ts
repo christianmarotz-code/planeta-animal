@@ -3,8 +3,10 @@
 //   sábado: una caja (9 a 14)
 //   feriado (marcado a mano): una caja (10 a 14)
 //   domingo: no se trabaja
+// Cuando se carga una semana o un mes de una vez, el archivo no trae la hora: los días
+// de lunes a viernes quedan con una sola caja 'dia' (día completo) que cubre las dos.
 
-export type Turno = 'manana' | 'tarde' | 'unica'
+export type Turno = 'manana' | 'tarde' | 'unica' | 'dia'
 export type TipoDia = 'feriado' | 'no_trabajado'
 
 export type EstadoDia =
@@ -17,7 +19,7 @@ export type EstadoDia =
 
 // Primer día que se cerró la caja con el archivo de MyVete. Los días anteriores no se
 // marcan como pendientes.
-export const INICIO_CIERRES = '2026-12-12'
+export const INICIO_CIERRES = '2026-12-01'
 
 export function diaDeSemana(fecha: string): number {
   // 1 = lunes … 7 = domingo
@@ -37,8 +39,15 @@ export function cajasDelDia(fecha: string, tipo: TipoDia | null): Turno[] {
 export function nombreCaja(turno: Turno, fecha: string, tipo: TipoDia | null): string {
   if (turno === 'manana') return 'Caja de la mañana (9 a 14)'
   if (turno === 'tarde') return 'Caja de la tarde (14 a 19)'
+  if (turno === 'dia') return 'Día completo (mañana y tarde juntas)'
   if (tipo === 'feriado') return 'Caja del feriado (10 a 14)'
   return diaDeSemana(fecha) === 6 ? 'Caja del sábado (9 a 14)' : 'Caja única'
+}
+
+// Cajas del día que todavía no se cargaron. Un día completo cubre mañana y tarde.
+export function cajasPendientes(fecha: string, tipo: TipoDia | null, cerradas: Turno[]): Turno[] {
+  if (cerradas.includes('dia')) return []
+  return cajasDelDia(fecha, tipo).filter((t) => !cerradas.includes(t))
 }
 
 export function estadoDelDia(
@@ -50,7 +59,7 @@ export function estadoDelDia(
   if (tipo === 'no_trabajado') return 'no_trabajado'
   if (fecha > hoy) return 'futuro'
   const esperadas = cajasDelDia(fecha, tipo)
-  const faltan = esperadas.filter((t) => !turnosCerrados.includes(t))
+  const faltan = cajasPendientes(fecha, tipo, turnosCerrados)
   if (faltan.length === 0) {
     return turnosCerrados.length > 0 || esperadas.length > 0 ? 'cerrado' : 'no_trabajado'
   }
@@ -72,4 +81,17 @@ export function diasDelMes(mes: string): string[] {
 export function moverMes(mes: string, delta: number): string {
   const [a, m] = mes.split('-').map(Number)
   return new Date(Date.UTC(a, m - 1 + delta, 1)).toISOString().slice(0, 7)
+}
+
+// Lunes de la semana de la fecha.
+export function inicioDeSemana(fecha: string): string {
+  const d = new Date(`${fecha}T12:00:00Z`)
+  d.setUTCDate(d.getUTCDate() - (diaDeSemana(fecha) - 1))
+  return d.toISOString().slice(0, 10)
+}
+
+export function sumarDias(fecha: string, dias: number): string {
+  const d = new Date(`${fecha}T12:00:00Z`)
+  d.setUTCDate(d.getUTCDate() + dias)
+  return d.toISOString().slice(0, 10)
 }

@@ -28,13 +28,24 @@ export default function CerrarCaja({ fechaInicial, turnoInicial, hoy, cierres, d
   const tieneMananaOTarde = cerradasDelDia.some((t) => t !== 'unica')
   const esperadas = cajasDelDia(fecha, tipo)
   const opciones: Turno[] = esperadas.length > 0 ? esperadas : ['unica']
-  const pendientes = opciones.filter((t) => !cerradasDelDia.includes(t))
+  const pendientes = cerradasDelDia.includes('dia') ? [] : opciones.filter((t) => !cerradasDelDia.includes(t))
 
+  // Orden pedido por Nacho: primero "¿es feriado?" (obligatorio de lunes a viernes),
+  // después la caja. Mañana o tarde se elige siempre a mano, sin valor por defecto.
+  const esDeSemana = diaDeSemana(fecha) <= 5
+  const feriadoRespondido = !esDeSemana || feriadoElegido !== null || tipoGuardado === 'feriado' || tieneMananaOTarde
   const [turnoElegido, setTurnoElegido] = useState<Turno | null>(turnoInicial ?? null)
-  const turno: Turno | null =
-    turnoElegido && pendientes.includes(turnoElegido) ? turnoElegido : (pendientes[0] ?? null)
+  let turno: Turno | null = null
+  if (feriadoRespondido) {
+    if (opciones.length === 1) turno = pendientes[0] ?? null
+    else if (turnoElegido && pendientes.includes(turnoElegido)) turno = turnoElegido
+  }
 
-  const [archivo, setArchivo] = useState<{ nombre: string; ventas: VentaArchivo[]; errores: string[] } | null>(null)
+  const [archivo, setArchivo] = useState<{
+    nombre: string
+    ventas: VentaArchivo[]
+    errores: string[]
+  } | null>(null)
   const [guardando, setGuardando] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -128,7 +139,7 @@ export default function CerrarCaja({ fechaInicial, turnoInicial, hoy, cierres, d
                 </button>
                 <button
                   type="button"
-                  className={`pill-btn ${feriado ? 'ghost' : ''}`}
+                  className={`pill-btn ${feriadoRespondido && !feriado ? '' : 'ghost'}`}
                   disabled={tipoGuardado === 'feriado' && cerradasDelDia.length > 0}
                   onClick={() => setFeriadoElegido(false)}
                 >
@@ -144,30 +155,35 @@ export default function CerrarCaja({ fechaInicial, turnoInicial, hoy, cierres, d
             </div>
           )}
 
-          <div className="flex flex-col gap-2">
-            <p className="text-sm text-ink">¿Qué caja estás cerrando?</p>
-            {pendientes.length === 0 ? (
-              <p className="chip up w-fit">Todas las cajas de este día ya están cerradas.</p>
-            ) : (
-              <div className="flex flex-wrap gap-2">
-                {opciones.map((t) => {
-                  const yaCerrada = cerradasDelDia.includes(t)
-                  return (
-                    <button
-                      key={t}
-                      type="button"
-                      disabled={yaCerrada}
-                      className={`pill-btn ${turno === t ? '' : 'ghost'} ${yaCerrada ? 'opacity-50' : ''}`}
-                      onClick={() => setTurnoElegido(t)}
-                    >
-                      {nombreCaja(t, fecha, tipo)}
-                      {yaCerrada && ' · ya cerrada'}
-                    </button>
-                  )
-                })}
-              </div>
-            )}
-          </div>
+          {feriadoRespondido && (
+            <div className="flex flex-col gap-2">
+              <p className="text-sm text-ink">¿Qué caja estás cerrando?</p>
+              {opciones.length > 1 && !turno && pendientes.length > 0 && (
+                <p className="text-[12.5px] text-ink-faint">Elegí si es la caja de la mañana o la de la tarde.</p>
+              )}
+              {pendientes.length === 0 ? (
+                <p className="chip up w-fit">Todas las cajas de este día ya están cerradas.</p>
+              ) : (
+                <div className="flex flex-wrap gap-2">
+                  {opciones.map((t) => {
+                    const yaCerrada = cerradasDelDia.includes(t)
+                    return (
+                      <button
+                        key={t}
+                        type="button"
+                        disabled={yaCerrada}
+                        className={`pill-btn ${turno === t ? '' : 'ghost'} ${yaCerrada ? 'opacity-50' : ''}`}
+                        onClick={() => setTurnoElegido(t)}
+                      >
+                        {nombreCaja(t, fecha, tipo)}
+                        {yaCerrada && ' · ya cerrada'}
+                      </button>
+                    )
+                  })}
+                </div>
+              )}
+            </div>
+          )}
 
           {turno && (
             <label className="flex flex-col gap-1 text-sm text-ink-soft">
@@ -198,8 +214,8 @@ export default function CerrarCaja({ fechaInicial, turnoInicial, hoy, cierres, d
 
       {otrasFechas.length > 0 && (
         <p className="rounded-[var(--r-sm)] bg-[var(--negative-soft)] p-3 text-sm text-negative">
-          Este archivo tiene ventas de otro día ({otrasFechas.map(fechaCorta).join(', ')}). Elegí el día
-          correcto arriba o bajá de MyVete solo las ventas del {fechaCorta(fecha)}.
+          Este archivo tiene ventas de otro día ({otrasFechas.map(fechaCorta).join(', ')}). Elegí el día correcto arriba
+          o bajá de MyVete solo las ventas del {fechaCorta(fecha)}.
         </p>
       )}
 

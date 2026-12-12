@@ -76,6 +76,18 @@ export async function registrarCierreCaja(input: {
   return data as string
 }
 
+export async function registrarCierresPeriodo(input: {
+  desde: string
+  hasta: string
+  feriados: string[]
+  archivo_nombre: string
+  ventas: VentaArchivo[]
+}): Promise<{ cerrados: string[]; salteados: string[]; no_trabajados: string[] }> {
+  const { data, error } = await cliente().rpc('registrar_cierres_periodo', { payload: input })
+  if (error) throw error
+  return data as { cerrados: string[]; salteados: string[]; no_trabajados: string[] }
+}
+
 export async function marcarDiaCaja(fecha: string, tipo: TipoDia | null): Promise<void> {
   const { error } = await cliente().rpc('marcar_dia_caja', { p_fecha: fecha, p_tipo: tipo })
   if (error) throw error

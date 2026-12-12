@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'vitest'
 import { leerArchivoMyVete, leerImporte, resumirVentas } from './archivoMyVete'
-import { cajasDelDia, diasDelMes, estadoDelDia, hoyEnArgentina, moverMes } from './calendario'
+import {
+  cajasDelDia,
+  cajasPendientes,
+  diasDelMes,
+  estadoDelDia,
+  hoyEnArgentina,
+  inicioDeSemana,
+  moverMes,
+} from './calendario'
+import { planificarPeriodo } from './periodo'
 
 // Mismo formato que el archivo real de MyVete, con datos inventados.
 const ARCHIVO = [
@@ -79,7 +88,7 @@ describe('calendario de cajas', () => {
     expect(estadoDelDia('2026-12-15', hoy, 'no_trabajado', [])).toBe('no_trabajado')
     expect(estadoDelDia('2026-12-16', hoy, null, [])).toBe('hoy')
     expect(estadoDelDia('2026-12-17', hoy, null, [])).toBe('futuro')
-    expect(estadoDelDia('2026-12-01', hoy, null, [])).toBe('sin_datos')
+    expect(estadoDelDia('2026-11-30', hoy, null, [])).toBe('sin_datos')
   })
 
   it('arma los días del mes y cambia de mes', () => {
@@ -92,5 +101,59 @@ describe('calendario de cajas', () => {
   it('usa la fecha de Argentina', () => {
     // 02:00 UTC del 13/12 todavía es 12/12 en Argentina.
     expect(hoyEnArgentina(new Date('2026-12-13T02:00:00Z'))).toBe('2026-12-12')
+  })
+})
+
+describe('carga por período', () => {
+  const v = (fecha: string, importe: number, comprobante: string, estado = 'EMITIDO') => ({
+    comprobante,
+    cliente: 'Venta al paso',
+    vendedor: 'X',
+    fecha,
+    importe,
+    estado,
+  })
+
+  it('arma el plan de cada día como lo hace la base', () => {
+    // 2026-12-07 lunes … 2026-12-13 domingo
+    const ventas = [
+      v('2026-12-07', 100, '1'),
+      v('2026-12-08', 50, '2'),
+      v('2026-12-09', 10.5, '3'),
+      v('2026-12-09', 99, '4', 'ANULADO'),
+      v('2026-12-12', 5, '5'),
+      v('2026-12-20', 1, '6'),
+    ]
+    const { dias, fueraDelPeriodo } = planificarPeriodo(
+      '2026-12-07',
+      '2026-12-13',
+      ventas,
+      (f) => (f === '2026-12-12' ? ['unica'] : []),
+      () => null,
+      ['2026-12-07', '2026-12-08']
+    )
+    expect(fueraDelPeriodo).toBe(1)
+    expect(dias.map((d) => d.accion)).toEqual([
+      'caja_unica', // lunes feriado
+      'caja_unica', // martes feriado
+      'dia_completo',
+      'no_trabajado',
+      'no_trabajado',
+      'saltear', // sábado ya cerrado
+      'domingo',
+    ])
+    expect(dias[2]).toMatchObject({ cantidad: 1, total: 10.5 })
+  })
+
+  it('un día completo cubre mañana y tarde', () => {
+    expect(cajasPendientes('2026-12-09', null, ['dia'])).toEqual([])
+    expect(cajasPendientes('2026-12-09', null, ['manana'])).toEqual(['tarde'])
+    expect(estadoDelDia('2026-12-09', '2026-12-16', null, ['dia'])).toBe('cerrado')
+  })
+
+  it('calcula el lunes de la semana', () => {
+    expect(inicioDeSemana('2026-12-12')).toBe('2026-12-07')
+    expect(inicioDeSemana('2026-12-07')).toBe('2026-12-07')
+    expect(inicioDeSemana('2026-12-13')).toBe('2026-12-07')
   })
 })

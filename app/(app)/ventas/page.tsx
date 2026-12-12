@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
   INICIO_CIERRES,
   cajasDelDia,
+  cajasPendientes,
   diaDeSemana,
   diasDelMes,
   estadoDelDia,
@@ -26,6 +27,7 @@ import {
 import { useEsAdministrador } from '@/lib/hooks/useEsAdministrador'
 import { mensajeDeError } from '@/lib/errores'
 import CerrarCaja from './CerrarCaja'
+import CerrarPeriodo from './CerrarPeriodo'
 import { fechaCorta, fechaLarga, nombreMes, pesos } from './formato'
 
 const ESTILO: Record<EstadoDia, { celda: string; texto: string }> = {
@@ -40,7 +42,9 @@ const ESTILO: Record<EstadoDia, { celda: string; texto: string }> = {
 const DIAS_SEMANA = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom']
 
 function nombreTurnoCorto(t: Turno) {
-  return t === 'manana' ? 'mañana' : t === 'tarde' ? 'tarde' : 'caja única'
+  if (t === 'manana') return 'mañana'
+  if (t === 'tarde') return 'tarde'
+  return t === 'dia' ? 'día completo' : 'caja única'
 }
 
 function diaSiguiente(fecha: string) {
@@ -59,6 +63,7 @@ export default function VentasPage() {
   const [error, setError] = useState<string | null>(null)
   const [diaElegido, setDiaElegido] = useState<string>(hoy)
   const [formulario, setFormulario] = useState<{ fecha: string; turno?: Turno } | null>(null)
+  const [periodo, setPeriodo] = useState<'semana' | 'mes' | null>(null)
 
   const cargar = useCallback(() => {
     const primero = `${mes}-01`
@@ -87,7 +92,7 @@ export default function VentasPage() {
     const lista: { fecha: string; turno: Turno }[] = []
     for (let f = INICIO_CIERRES; f < hoy; f = diaSiguiente(f)) {
       const cerradas = cierresDe(f).map((c) => c.turno)
-      for (const t of cajasDelDia(f, tipoDe(f))) if (!cerradas.includes(t)) lista.push({ fecha: f, turno: t })
+      for (const t of cajasPendientes(f, tipoDe(f), cerradas)) lista.push({ fecha: f, turno: t })
     }
     return lista
   }, [hoy, tipoDe, cierresDe])
@@ -99,6 +104,7 @@ export default function VentasPage() {
   const huecos = diaDeSemana(diasMes[0]) - 1
 
   function abrirFormulario(fecha: string, turno?: Turno) {
+    setPeriodo(null)
     setFormulario({ fecha: fecha > hoy ? hoy : fecha, turno })
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
@@ -110,12 +116,36 @@ export default function VentasPage() {
           <p className="text-[11.5px] font-semibold uppercase tracking-[0.14em] text-ink-faint">Cierre de caja</p>
           <h1 className="mt-1 text-[27px] text-ink">Ventas</h1>
         </div>
-        {!formulario && (
-          <button type="button" className="pill-btn" onClick={() => abrirFormulario(hoy)}>
-            Cerrar caja
-          </button>
+        {!formulario && !periodo && (
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-sm text-ink-soft">Cerrar caja:</span>
+            <button type="button" className="pill-btn" onClick={() => abrirFormulario(hoy)}>
+              Por día
+            </button>
+            <button type="button" className="pill-btn ghost" onClick={() => setPeriodo('semana')}>
+              Por semana
+            </button>
+            <button type="button" className="pill-btn ghost" onClick={() => setPeriodo('mes')}>
+              Por mes
+            </button>
+          </div>
         )}
       </div>
+
+      {periodo && (
+        <CerrarPeriodo
+          modo={periodo}
+          hoy={hoy}
+          cierres={cierres}
+          dias={dias}
+          onCancelar={() => setPeriodo(null)}
+          onListo={(desde) => {
+            setPeriodo(null)
+            setMes(desde.slice(0, 7))
+            cargar()
+          }}
+        />
+      )}
 
       {formulario && (
         <CerrarCaja
@@ -161,11 +191,21 @@ export default function VentasPage() {
       <section className="card rise flex flex-col gap-4 p-4 sm:p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2">
-            <button type="button" className="pill-btn ghost" onClick={() => setMes(moverMes(mes, -1))} aria-label="Mes anterior">
+            <button
+              type="button"
+              className="pill-btn ghost"
+              onClick={() => setMes(moverMes(mes, -1))}
+              aria-label="Mes anterior"
+            >
               ‹
             </button>
             <h2 className="min-w-[150px] text-center text-[19px] text-ink">{nombreMes(mes)}</h2>
-            <button type="button" className="pill-btn ghost" onClick={() => setMes(moverMes(mes, 1))} aria-label="Mes siguiente">
+            <button
+              type="button"
+              className="pill-btn ghost"
+              onClick={() => setMes(moverMes(mes, 1))}
+              aria-label="Mes siguiente"
+            >
               ›
             </button>
           </div>
@@ -189,7 +229,12 @@ export default function VentasPage() {
             {diasMes.map((f) => {
               const tipo = tipoDe(f)
               const delDia = cierresDe(f)
-              const estado = estadoDelDia(f, hoy, tipo, delDia.map((c) => c.turno))
+              const estado = estadoDelDia(
+                f,
+                hoy,
+                tipo,
+                delDia.map((c) => c.turno),
+              )
               const total = delDia.reduce((s, c) => s + c.total, 0)
               const esperadas = cajasDelDia(f, tipo)
               return (
@@ -201,12 +246,18 @@ export default function VentasPage() {
                 >
                   <span className="text-sm font-semibold text-ink">{Number(f.slice(8))}</span>
                   {tipo === 'feriado' && <span className="text-[10.5px] text-ink-soft">Feriado</span>}
-                  {esperadas.length > 1 && estado !== 'futuro' && estado !== 'sin_datos' && (
-                    <span className="text-[10.5px] text-ink-soft">
-                      {esperadas.map((t) => (delDia.some((c) => c.turno === t) ? '✓' : '·')).join(' ')}
-                    </span>
+                  {delDia.some((c) => c.turno === 'dia') && (
+                    <span className="text-[10.5px] text-ink-soft">Día completo</span>
                   )}
-                  {total > 0 && <span className="mono hidden text-[11px] text-ink sm:block">{pesos(Math.round(total))}</span>}
+                  {esperadas.length > 1 &&
+                    !delDia.some((c) => c.turno === 'dia') &&
+                    estado !== 'futuro' &&
+                    estado !== 'sin_datos' && (
+                      <span className="text-[10.5px] text-ink-soft">
+                        {esperadas.map((t) => (delDia.some((c) => c.turno === t) ? '✓' : '·')).join(' ')}
+                      </span>
+                    )}
+                  {total > 0 && <span className="mono hidden text-[11px] text-ink sm:block">{pesos(total)}</span>}
                   <span className="hidden text-[10.5px] text-ink-soft sm:block">{ESTILO[estado].texto}</span>
                 </button>
               )
@@ -267,7 +318,10 @@ function DetalleDia({
   const [ocupado, setOcupado] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const esperadas = cajasDelDia(fecha, tipo)
-  const cajas: Turno[] = [...new Set([...esperadas, ...cierres.map((c) => c.turno)])]
+  // Un día cargado completo (semana o mes) tiene una sola caja que cubre mañana y tarde.
+  const cajas: Turno[] = cierres.some((c) => c.turno === 'dia')
+    ? cierres.map((c) => c.turno)
+    : [...new Set([...esperadas, ...cierres.map((c) => c.turno)])]
   const total = cierres.reduce((s, c) => s + c.total, 0)
   const cantidad = cierres.reduce((s, c) => s + c.cantidad_ventas, 0)
 
@@ -348,7 +402,12 @@ function DetalleDia({
                     esAdmin={esAdmin}
                     ocupado={ocupado}
                     onBorrar={() => {
-                      if (!confirm('¿Borrar este cierre de caja? Se borran sus ventas y hay que volver a subir el archivo.')) return
+                      if (
+                        !confirm(
+                          '¿Borrar este cierre de caja? Se borran sus ventas y hay que volver a subir el archivo.',
+                        )
+                      )
+                        return
                       hacer(() => borrarCierreCaja(cierre.id), 'No se pudo borrar el cierre.')
                     }}
                   />
@@ -441,7 +500,10 @@ function CajaCerrada({
             </thead>
             <tbody>
               {ventas.map((v) => (
-                <tr key={v.id} className={`border-t border-line ${v.estado !== 'EMITIDO' ? 'line-through opacity-50' : ''}`}>
+                <tr
+                  key={v.id}
+                  className={`border-t border-line ${v.estado !== 'EMITIDO' ? 'line-through opacity-50' : ''}`}
+                >
                   <td className="mono py-1 pr-3 text-ink-soft">{v.comprobante}</td>
                   <td className="py-1 pr-3 text-ink">{v.cliente ?? '—'}</td>
                   <td className="py-1 pr-3 text-ink-soft">{v.vendedor ?? '—'}</td>
