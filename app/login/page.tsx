@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { PawIcon } from '@/components/Logo'
+import { PasswordInput } from '@/components/PasswordInput'
 
 const INPUT_CLASS =
   'rounded-[var(--r-sm)] border border-line bg-surface-sunk p-3 text-sm text-ink outline-none transition focus:border-accent'
@@ -94,8 +95,7 @@ export default function LoginPage() {
                 className={INPUT_CLASS}
                 required
               />
-              <input
-                type="password"
+              <PasswordInput
                 placeholder="Contraseña"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}

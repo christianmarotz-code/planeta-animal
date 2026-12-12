@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { PawIcon } from '@/components/Logo'
+import { PasswordInput } from '@/components/PasswordInput'
 
 const MENSAJE_VENCIDO =
   'El link venció o ya se usó. Pedí uno nuevo con "¿Olvidaste tu contraseña?" o que te inviten de nuevo.'
@@ -63,16 +64,14 @@ export default function ElegirContrasenaPage() {
             </div>
           </div>
           <form onSubmit={handleSubmit} className="flex flex-col gap-3">
-            <input
-              type="password"
+            <PasswordInput
               placeholder="Contraseña nueva (mínimo 8 caracteres)"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               className={INPUT_CLASS}
               required
             />
-            <input
-              type="password"
+            <PasswordInput
               placeholder="Repetí la contraseña"
               value={confirmacion}
               onChange={(e) => setConfirmacion(e.target.value)}
