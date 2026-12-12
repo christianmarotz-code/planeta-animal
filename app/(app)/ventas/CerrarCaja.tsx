@@ -28,7 +28,7 @@ export default function CerrarCaja({ fechaInicial, turnoInicial, hoy, cierres, d
   const tieneMananaOTarde = cerradasDelDia.some((t) => t !== 'unica')
   const esperadas = cajasDelDia(fecha, tipo)
   const opciones: Turno[] = esperadas.length > 0 ? esperadas : ['unica']
-  const pendientes = opciones.filter((t) => !cerradasDelDia.includes(t))
+  const pendientes = cerradasDelDia.includes('dia') ? [] : opciones.filter((t) => !cerradasDelDia.includes(t))
 
   // Orden pedido por Nacho: primero "¿es feriado?" (obligatorio de lunes a viernes),
   // después la caja. Mañana o tarde se elige siempre a mano, sin valor por defecto.

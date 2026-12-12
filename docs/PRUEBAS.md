@@ -12,7 +12,7 @@
 - El login se muestra y rechaza una clave incorrecta con un mensaje claro.
 - Las pantallas protegidas redirigen al login.
 - Las APIs de administración no responden sin sesión.
-- Las 14 funciones de la base están bloqueadas para la clave pública (regresión de la migración 0028).
+- Las 15 funciones de la base están bloqueadas para la clave pública (regresión de la migración 0028).
 
 **Con sesión, solo lectura** (`e2e/con-sesion.spec.ts`): inicia sesión y recorre las pantallas
 principales buscando errores de JavaScript. Se saltea sola si faltan las credenciales.
