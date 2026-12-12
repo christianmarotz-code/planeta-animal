@@ -206,7 +206,7 @@ export default function VentasPage() {
                       {esperadas.map((t) => (delDia.some((c) => c.turno === t) ? '✓' : '·')).join(' ')}
                     </span>
                   )}
-                  {total > 0 && <span className="mono hidden text-[11px] text-ink sm:block">{pesos(Math.round(total))}</span>}
+                  {total > 0 && <span className="mono hidden text-[11px] text-ink sm:block">{pesos(total)}</span>}
                   <span className="hidden text-[10.5px] text-ink-soft sm:block">{ESTILO[estado].texto}</span>
                 </button>
               )

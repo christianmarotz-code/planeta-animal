@@ -1,5 +1,12 @@
+// $1.224.300,70 si tiene centavos; $30.000 si es redondo.
 export function pesos(n: number): string {
-  return `$${n.toLocaleString('es-AR', { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`
+  const centavos = Math.round(n * 100)
+  const decimales = centavos % 100 === 0 ? 0 : 2
+  const texto = (centavos / 100).toLocaleString('es-AR', {
+    minimumFractionDigits: decimales,
+    maximumFractionDigits: decimales,
+  })
+  return `$${texto}`
 }
 
 export function fechaCorta(fecha: string): string {
