@@ -103,3 +103,28 @@ describe('ranking del comparador', () => {
     expect(r[1]).toEqual({ proveedor: 'B', ganados: 0, cotizados: 3 })
   })
 })
+
+describe('ventas de cierres de caja (MyVete)', () => {
+  const conCierres: DatosReporte = {
+    ...datos,
+    cierres: [
+      { fecha: '2026-08-12', total: 1000, cantidad_ventas: 8 },
+      { fecha: '2026-08-13', total: 400, cantidad_ventas: 2 },
+      { fecha: '2026-07-20', total: 50, cantidad_ventas: 1 },
+    ],
+  }
+
+  it('suma los cierres del mes al total y a la cantidad de ventas', () => {
+    const r = armarReporteMensual('2026-08', conCierres)
+    expect(r.ventas.total).toBe(500 + 100 + 1000 + 400)
+    expect(r.ventas.cantidad).toBe(2 + 8 + 2)
+    expect(r.ventas.ticketPromedio).toBe(2000 / 12)
+    expect(r.balance).toBe(2000 - 400 - r.gastos.total)
+  })
+
+  it('el historial cuenta los cierres en su mes', () => {
+    const h = armarHistorial(conCierres)
+    expect(h.find((m) => m.mes === '2026-08')?.ventas).toBe(2000)
+    expect(h.find((m) => m.mes === '2026-07')?.ventas).toBe(50)
+  })
+})

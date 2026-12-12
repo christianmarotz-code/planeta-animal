@@ -2,6 +2,7 @@ import { createClient } from '@/lib/supabase/client'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { VentaArchivo } from '@/lib/cierres/archivoMyVete'
 import type { TipoDia, Turno } from '@/lib/cierres/calendario'
+import type { CierreResumen } from '@/lib/reportes/mensual'
 
 // Tablas de la migración 0041 (todavía no están en los tipos generados de Supabase).
 export interface CierreCaja {
@@ -52,6 +53,15 @@ export async function listarCajas(
     cierres: (cierres.data ?? []).map((c) => ({ ...c, total: Number(c.total) })) as CierreCaja[],
     dias: (dias.data ?? []) as DiaCaja[],
   }
+}
+
+/** Lo que suma cada cierre (para Inicio y Reportes). Sin `desde`, trae todos. */
+export async function listarTotalesCierres(desde?: string): Promise<CierreResumen[]> {
+  let q = cliente().from('cierres_caja').select('fecha, total, cantidad_ventas')
+  if (desde) q = q.gte('fecha', desde)
+  const { data, error } = await q
+  if (error) throw error
+  return (data ?? []).map((c) => ({ fecha: c.fecha, total: Number(c.total), cantidad_ventas: Number(c.cantidad_ventas) }))
 }
 
 export async function listarVentasDeCierre(cierreId: string): Promise<VentaMyVete[]> {
