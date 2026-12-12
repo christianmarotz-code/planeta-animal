@@ -52,6 +52,9 @@ const FUNCIONES: Record<string, Record<string, unknown>> = {
   editar_factura_compra: { p_factura_id: crypto.randomUUID(), payload: {} },
   registrar_factura_compra: { payload: {} },
   registrar_venta: { payload: {} },
+  registrar_cierre_caja: { payload: {} },
+  marcar_dia_caja: { p_fecha: '2026-01-01', p_tipo: null },
+  borrar_cierre_caja: { p_cierre_id: crypto.randomUUID() },
 }
 
 test.describe('funciones de la base con la clave pública', () => {
