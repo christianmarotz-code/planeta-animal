@@ -220,7 +220,7 @@ export default function DetalleFacturaPage() {
   }
 
   return (
-    <div className="mx-auto flex max-w-4xl flex-col gap-5 p-5 sm:p-8">
+    <div className="mx-auto flex max-w-6xl flex-col gap-5 p-4 sm:p-8">
       <div className="rise">
         <h1 className="flex items-center gap-2 text-[27px] text-ink">
           {factura.tipo_comprobante} {factura.numero_comprobante}

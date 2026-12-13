@@ -289,7 +289,7 @@ export function calcularProductosMasComprados(
 }
 
 export function calcularIngresoPorSemana(
-  ventas: Venta[],
+  ventas: (Pick<Venta, 'fecha' | 'total'> & { estado?: Venta['estado'] })[],
   semanas: number,
   hoy: Date = new Date()
 ): { semana: string; total: number }[] {

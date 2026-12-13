@@ -12,6 +12,13 @@ import type {
 } from '@/types/database'
 import type { FilaComparador } from '@/lib/data/preciosProveedor'
 
+/** Total de un cierre de caja (archivo de MyVete): desde diciembre 2026 las ventas se cargan así. */
+export interface CierreResumen {
+  fecha: string
+  total: number
+  cantidad_ventas: number
+}
+
 export interface DatosReporte {
   facturas: FacturaCompra[]
   itemsFactura: ItemFactura[]
@@ -21,6 +28,7 @@ export interface DatosReporte {
   productos: Producto[]
   proveedores: Proveedor[]
   servicios: Servicio[]
+  cierres?: CierreResumen[]
 }
 
 export interface Ranking {
@@ -102,7 +110,10 @@ export function armarReporteMensual(mes: string, d: DatosReporte, limite = 10): 
 
   const ventas = d.ventas.filter((v) => v.estado !== 'anulada' && enMes(v.fecha, mes))
   const ventaIds = new Set(ventas.map((v) => v.id))
-  const totalVentas = ventas.reduce((acc, v) => acc + v.total, 0)
+  const cierres = (d.cierres ?? []).filter((c) => enMes(c.fecha, mes))
+  const totalVentas =
+    ventas.reduce((acc, v) => acc + v.total, 0) + cierres.reduce((acc, c) => acc + c.total, 0)
+  const cantidadVentas = ventas.length + cierres.reduce((acc, c) => acc + c.cantidad_ventas, 0)
   const medios = new Map<MedioPago, number>()
   for (const v of ventas) medios.set(v.medio_pago, (medios.get(v.medio_pago) ?? 0) + v.total)
 
@@ -138,8 +149,8 @@ export function armarReporteMensual(mes: string, d: DatosReporte, limite = 10): 
     },
     ventas: {
       total: totalVentas,
-      cantidad: ventas.length,
-      ticketPromedio: ventas.length ? totalVentas / ventas.length : 0,
+      cantidad: cantidadVentas,
+      ticketPromedio: cantidadVentas ? totalVentas / cantidadVentas : 0,
       porMedioPago: [...medios.entries()].map(([medioPago, total]) => ({ medioPago, total })).sort((a, b) => b.total - a.total),
       productos: aRanking(productosVendidos, limite),
       servicios: aRanking(serviciosVendidos, limite),
@@ -156,7 +167,7 @@ export function armarReporteMensual(mes: string, d: DatosReporte, limite = 10): 
 }
 
 /** Todos los meses con movimiento, del más reciente al más antiguo. */
-export function armarHistorial(d: Pick<DatosReporte, 'facturas' | 'ventas' | 'gastos'>): ResumenHistorico[] {
+export function armarHistorial(d: Pick<DatosReporte, 'facturas' | 'ventas' | 'gastos' | 'cierres'>): ResumenHistorico[] {
   const meses = new Map<string, ResumenHistorico>()
   const mesDe = (fecha: string) => {
     const mes = fecha.slice(0, 7)
@@ -166,6 +177,7 @@ export function armarHistorial(d: Pick<DatosReporte, 'facturas' | 'ventas' | 'ga
   }
   for (const f of d.facturas) if (f.estado !== 'anulada') mesDe(f.fecha).compras += f.total
   for (const v of d.ventas) if (v.estado !== 'anulada') mesDe(v.fecha).ventas += v.total
+  for (const c of d.cierres ?? []) mesDe(c.fecha).ventas += c.total
   for (const g of d.gastos) mesDe(g.fecha).gastos += g.monto
   return [...meses.values()]
     .map((r) => ({ ...r, egresos: r.compras + r.gastos, balance: r.ventas - r.compras - r.gastos }))

@@ -14,6 +14,9 @@ const nextConfig: NextConfig = {
   async headers() {
     return [{ source: '/:path*', headers: headersDeSeguridad }]
   },
+  experimental: {
+    agentUpgrade: "security",
+  },
   serverExternalPackages: ["pdfjs-dist"],
   // pdfjs-dist carga su "fake worker" en Node con un import() dinámico cuyo
   // argumento es una ruta calculada en runtime (no un string literal), que

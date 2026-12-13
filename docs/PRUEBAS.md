@@ -12,7 +12,7 @@
 - El login se muestra y rechaza una clave incorrecta con un mensaje claro.
 - Las pantallas protegidas redirigen al login.
 - Las APIs de administración no responden sin sesión.
-- Las 11 funciones de la base están bloqueadas para la clave pública (regresión de la migración 0028).
+- Las 15 funciones de la base están bloqueadas para la clave pública (regresión de la migración 0028).
 - WhatsApp (`e2e/whatsapp.spec.ts`): el webhook rechaza un secreto incorrecto sin mandar al login,
   y el envío, el estado de la conexión y la pantalla `/whatsapp` exigen sesión.
 

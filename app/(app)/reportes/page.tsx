@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import { listarFacturas } from '@/lib/data/facturas'
 import { listarVentas } from '@/lib/data/ventas'
+import { listarTotalesCierres } from '@/lib/data/cierresCaja'
 import { listarGastos } from '@/lib/data/gastos'
 import { formatearMonto } from '@/lib/calc/factura'
 import { etiquetaMes } from '@/lib/facturas/meses'
@@ -11,15 +12,16 @@ import { armarHistorial, mesAnterior, mesQueMasSeGasto, variacionPorcentual } fr
 import { useEsAdministrador } from '@/lib/hooks/useEsAdministrador'
 import { SkeletonPage, SkeletonList } from '@/components/Skeleton'
 import type { FacturaCompra, Gasto, Venta } from '@/types/database'
+import type { CierreResumen } from '@/lib/reportes/mensual'
 
 export default function ReportesPage() {
   const esAdmin = useEsAdministrador()
-  const [datos, setDatos] = useState<{ facturas: FacturaCompra[]; ventas: Venta[]; gastos: Gasto[] } | null>(null)
+  const [datos, setDatos] = useState<{ facturas: FacturaCompra[]; ventas: Venta[]; gastos: Gasto[]; cierres: CierreResumen[] } | null>(null)
 
   useEffect(() => {
     if (!esAdmin) return
-    Promise.all([listarFacturas(), listarVentas(), listarGastos()]).then(([facturas, ventas, gastos]) =>
-      setDatos({ facturas, ventas, gastos })
+    Promise.all([listarFacturas(), listarVentas(), listarGastos(), listarTotalesCierres()]).then(
+      ([facturas, ventas, gastos, cierres]) => setDatos({ facturas, ventas, gastos, cierres })
     )
   }, [esAdmin])
 
